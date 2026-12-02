@@ -1,102 +1,120 @@
-from ban_an import BanAn
-from dat_ban import DatBan
 from quan_ly_nha_hang import QuanLyNhaHang
 
 
-def nhap_ban(ql):
+def nhap_thong_tin_dat_ban():
+    print("\n===== THÔNG TIN ĐẶT BÀN =====")
+    ma = input("Mã đặt bàn: ").strip()
+    ten = input("Tên khách hàng: ").strip()
+    sdt = input("Số điện thoại: ").strip()
+    ngay = input("Ngày giờ (YYYY-MM-DD HH:MM): ").strip()
+    so_nguoi = input("Số người: ").strip()
     ma_ban = input("Mã bàn: ").strip()
-    ten_ban = input("Tên bàn: ").strip()
-    khu_vuc = input("Khu vực: ").strip()
-    suc_chua = int(input("Sức chứa: ").strip())
-    ban = BanAn.from_dict({
-        "ma_ban": ma_ban,
-        "ten_ban": ten_ban,
-        "khu_vuc": khu_vuc,
-        "suc_chua": suc_chua,
-        "trang_thai": "Trống",
-    })
-    ql.them_ban(ban)
-    print("Đã thêm bàn.")
 
-
-def dat_ban(ql):
-    ma_dat = input("Mã đặt bàn: ").strip()
-    ma_ban = input("Mã bàn: ").strip()
-    so_dien_thoai = input("Số điện thoại khách: ").strip()
-    so_nguoi = int(input("Số người: ").strip())
-    ngay_gio = input("Ngày giờ (YYYY-MM-DD HH:MM): ").strip()
-    dat = DatBan.from_dict({
-        "ma_dat": ma_dat,
-        "ma_ban": ma_ban,
-        "so_dien_thoai": so_dien_thoai,
-        "so_nguoi": so_nguoi,
-        "ngay_gio": ngay_gio,
-        "trang_thai": "Đã đặt",
-    })
-    ql.dat_ban(dat)
-    print("Đặt bàn thành công.")
-
-
-def tim_ban(ql):
-    ma_ban = input("Mã bàn cần tìm: ").strip()
-    ban = ql.lay_ban(ma_ban)
-    if ban is None:
-        print("Không tìm thấy bàn.")
-    else:
-        print(f"Bàn {ban.ma_ban} | {ban.ten_ban} | Khu vực: {ban.khu_vuc} "
-              f"| Sức chứa: {ban.suc_chua} | Trạng thái: {ban.trang_thai}")
-
-
-def tim_theo_sdt(ql):
-    sdt = input("Số điện thoại cần tìm: ").strip()
-    ket_qua = ql.tim_theo_sdt(sdt)
-    if not ket_qua:
-        print("Không có lượt đặt nào khớp.")
-    for d in ket_qua:
-        print(f"{d.ma_dat} | Bàn {d.ma_ban} | SĐT {d.so_dien_thoai} | "
-              f"{d.so_nguoi} người | {d.ngay_gio} | {d.trang_thai}")
-
-
-def huy_dat(ql):
-    ma_dat = input("Mã đặt bàn cần hủy: ").strip()
-    if ql.huy_dat_ban(ma_dat):
-        print("Đã hủy đặt bàn.")
-    else:
-        print("Không tìm thấy mã đặt bàn.")
+    return ma, ten, sdt, ngay, so_nguoi, ma_ban
 
 
 def menu():
-    ql = QuanLyNhaHang("data")
+    ql = QuanLyNhaHang()
+
+    print("===== ĐĂNG NHẬP HỆ THỐNG =====")
+    ten = input("Tên đăng nhập: ").strip()
+    mat_khau = input("Mật khẩu: ").strip()
+
+    nguoi_dung = ql.dang_nhap(ten, mat_khau)
+
+    if nguoi_dung is None:
+        print("Tên đăng nhập hoặc mật khẩu không đúng!")
+        return
+
+    print("\nXin chào:", nguoi_dung.ten_dang_nhap)
+    print("Quyền:", nguoi_dung.hien_thi_quyen())
+
+    la_quan_ly = nguoi_dung.vai_tro == "QuanLy"
+
     while True:
-        print("\n===== QUẢN LÝ NHÀ HÀNG =====")
-        print("1. Thêm bàn")
+        print("\n========== QUẢN LÝ NHÀ HÀNG ==========")
+        print("1. Xem danh sách bàn")
         print("2. Đặt bàn")
-        print("3. Tìm bàn theo mã")
-        print("4. Tìm đặt bàn theo số điện thoại")
+        print("3. Xem danh sách đặt bàn")
+        print("4. Tìm kiếm đặt bàn")
         print("5. Hủy đặt bàn")
-        print("6. Thống kê")
-        print("0. Thoát")
+
+        if la_quan_ly:
+            print("6. Thêm bàn")
+            print("7. Sửa bàn")
+            print("8. Xóa bàn")
+            print("9. Thống kê")
+            print("10. Sao lưu dữ liệu")
+            print("11. Khôi phục dữ liệu")
+
+        print("0. Đăng xuất")
         chon = input("Chọn chức năng: ").strip()
-        try:
-            if chon == "1":
-                nhap_ban(ql)
-            elif chon == "2":
-                dat_ban(ql)
-            elif chon == "3":
-                tim_ban(ql)
-            elif chon == "4":
-                tim_theo_sdt(ql)
-            elif chon == "5":
-                huy_dat(ql)
-            elif chon == "6":
-                ql.in_thong_ke()
-            elif chon == "0":
-                print("Thoát chương trình.")
-                break
+
+        if chon == "1":
+            ql.hien_thi_ban()
+
+        elif chon == "2":
+            du_lieu = nhap_thong_tin_dat_ban()
+            ok, thong_bao = ql.dat_ban(*du_lieu)
+            print(thong_bao)
+
+        elif chon == "3":
+            ql.hien_thi_dat_ban()
+
+        elif chon == "4":
+            tu_khoa = input("Nhập tên, số điện thoại hoặc mã đặt: ")
+            ket_qua = ql.tim_dat_ban(tu_khoa)
+
+            if ket_qua:
+                for dat in ket_qua:
+                    print(dat)
             else:
-                print("Lựa chọn không hợp lệ.")
-        except ValueError as e:
-            print(f"Lỗi: {e}")
+                print("Không tìm thấy kết quả!")
+
+        elif chon == "5":
+            ma = input("Nhập mã đặt bàn cần hủy: ")
+            ok, thong_bao = ql.huy_dat_ban(ma)
+            print(thong_bao)
+
+        elif chon == "6" and la_quan_ly:
+            ma = input("Mã bàn: ")
+            ten_ban = input("Tên bàn: ")
+            suc_chua = input("Sức chứa: ")
+            ok, thong_bao = ql.them_ban(ma, ten_ban, suc_chua)
+            print(thong_bao)
+
+        elif chon == "7" and la_quan_ly:
+            ma = input("Mã bàn cần sửa: ")
+            ten_ban = input("Tên mới: ")
+            suc_chua = input("Sức chứa mới: ")
+            ok, thong_bao = ql.sua_ban(ma, ten_ban, suc_chua)
+            print(thong_bao)
+
+        elif chon == "8" and la_quan_ly:
+            ma = input("Mã bàn cần xóa: ")
+            ok, thong_bao = ql.xoa_ban(ma)
+            print(thong_bao)
+
+        elif chon == "9" and la_quan_ly:
+            ql.thong_ke()
+
+        elif chon == "10" and la_quan_ly:
+            ql.sao_luu_du_lieu()
+
+        elif chon == "11" and la_quan_ly:
+            xac_nhan = input(
+                "Khôi phục sẽ thay dữ liệu hiện tại. Tiếp tục? (y/n): "
+            ).lower()
+
+            if xac_nhan == "y":
+                ql.khoi_phuc_du_lieu()
+
+        elif chon == "0":
+            print("Đã đăng xuất!")
+            break
+
+        else:
+            print("Lựa chọn không hợp lệ hoặc bạn không có quyền!")
 
 
 if __name__ == "__main__":
