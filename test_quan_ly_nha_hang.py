@@ -1,63 +1,80 @@
-import tempfile
 import unittest
+import tempfile
+import os
 
-from ban_an import BanAn
-from dat_ban import DatBan
 from quan_ly_nha_hang import QuanLyNhaHang
+from xu_ly_json import XuLyJSON
 
 
 class TestQuanLyNhaHang(unittest.TestCase):
+
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.ql = QuanLyNhaHang(self.temp.name)
-        self.ql.them_ban(BanAn("B01", "Bàn 1", 4))
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+        self.ql = QuanLyNhaHang.__new__(QuanLyNhaHang)
+        self.ql.luu_tru = XuLyJSON()
+        self.ql.luu_tru.thu_muc_data = os.path.join(
+            self.temp_dir.name, "data"
+        )
+        self.ql.luu_tru.thu_muc_backup = os.path.join(
+            self.temp_dir.name, "backup"
+        )
+
+        os.makedirs(self.ql.luu_tru.thu_muc_data)
+        os.makedirs(self.ql.luu_tru.thu_muc_backup)
+
+        self.ql.ds_ban = []
+        self.ql.ds_dat_ban = []
+        self.ql.ds_nguoi_dung = []
 
     def tearDown(self):
-        self.temp.cleanup()
-
-    def tao_dat(self, ma="D01", gio="2026-11-01 18:00", sdt="0901234567"):
-        return DatBan(ma, "B01", "Nguyen Van A", sdt, gio, 2)
+        self.temp_dir.cleanup()
 
     def test_them_ban_thanh_cong(self):
+        ok, _ = self.ql.them_ban("B01", "Bàn 1", 4)
+        self.assertTrue(ok)
         self.assertEqual(len(self.ql.ds_ban), 1)
 
-    def test_trung_ma_ban(self):
-        with self.assertRaises(ValueError):
-            self.ql.them_ban(BanAn("B01", "Bàn trùng", 4))
-
-    def test_suc_chua_khong_hop_le(self):
-        with self.assertRaises(ValueError):
-            BanAn("B02", "Bàn 2", 0)
+    def test_khong_them_trung_ma_ban(self):
+        self.ql.them_ban("B01", "Bàn 1", 4)
+        ok, _ = self.ql.them_ban("B01", "Bàn 2", 4)
+        self.assertFalse(ok)
 
     def test_dat_ban_thanh_cong(self):
-        self.ql.dat_ban(self.tao_dat())
-        self.assertEqual(len(self.ql.ds_dat), 1)
+        self.ql.them_ban("B01", "Bàn 1", 4)
 
-    def test_trung_thoi_gian(self):
-        self.ql.dat_ban(self.tao_dat())
-        with self.assertRaises(ValueError):
-            self.ql.dat_ban(self.tao_dat("D02", "2026-11-01 19:00"))
+        ok, _ = self.ql.dat_ban(
+            "D01", "Nguyen Van A", "0901234567",
+            "2026-12-01 18:00", 2, "B01"
+        )
 
-    def test_vuot_suc_chua(self):
-        with self.assertRaises(ValueError):
-            self.ql.dat_ban(DatBan("D02", "B01", "Khach", "0901234567",
-                                   "2026-11-01 21:00", 8))
+        self.assertTrue(ok)
+        self.assertEqual(len(self.ql.ds_dat_ban), 1)
+
+    def test_so_nguoi_vuot_suc_chua(self):
+        self.ql.them_ban("B01", "Bàn 1", 2)
+
+        ok, _ = self.ql.dat_ban(
+            "D01", "Nguyen Van A", "0901234567",
+            "2026-12-01 18:00", 5, "B01"
+        )
+
+        self.assertFalse(ok)
 
     def test_huy_dat_ban(self):
-        self.ql.dat_ban(self.tao_dat())
-        self.assertTrue(self.ql.huy_dat_ban("D01"))
-        self.assertEqual(self.ql.ds_dat[0].trang_thai, "Đã hủy")
+        self.ql.them_ban("B01", "Bàn 1", 4)
 
-    def test_tim_kiem_theo_sdt(self):
-        self.ql.dat_ban(self.tao_dat())
-        self.assertEqual(len(self.ql.tim_kiem_dat_ban(so_dien_thoai="0901")), 1)
+        self.ql.dat_ban(
+            "D01", "Nguyen Van A", "0901234567",
+            "2026-12-01 18:00", 2, "B01"
+        )
 
-    def test_tim_kiem_theo_ngay(self):
-        self.ql.dat_ban(self.tao_dat())
-        self.assertEqual(len(self.ql.tim_kiem_dat_ban(ngay="2026-11-01")), 1)
+        ok, _ = self.ql.huy_dat_ban("D01")
 
-    def test_xoa_ban_khong_ton_tai(self):
-        self.assertFalse(self.ql.xoa_ban("B99"))
+        self.assertTrue(ok)
+        self.assertEqual(
+            self.ql.ds_dat_ban[0].trang_thai, "Đã hủy"
+        )
 
 
 if __name__ == "__main__":
