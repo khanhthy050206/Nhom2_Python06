@@ -1,0 +1,121 @@
+[
+    {
+        "customer_id": "KH0001",
+        "full_name": "Nguyễn Minh Anh",
+        "phone": "0901234567",
+        "email": "khach1@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0002",
+        "full_name": "Trần Hoàng Nam",
+        "phone": "0912345678",
+        "email": "khach2@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0003",
+        "full_name": "Lê Ngọc Hà",
+        "phone": "0934567890",
+        "email": "khach3@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0004",
+        "full_name": "Phạm Gia Bảo",
+        "phone": "0976543210",
+        "email": "khach4@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0005",
+        "full_name": "Đặng Thu Trang",
+        "phone": "0387654321",
+        "email": "khach5@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0006",
+        "full_name": "Võ Quốc Huy",
+        "phone": "0851234567",
+        "email": "khach6@example.com",
+        "note": "Dữ liệu mẫu phục vụ kiểm thử"
+    },
+    {
+        "customer_id": "KH0007",
+        "full_name": "thy",
+        "phone": "0923456781",
+        "email": "khanhthy@gmail.com",
+        "note": ""
+    },
+    {
+        "customer_id": "KH0008",
+        "full_name": "Terra Austin",
+        "phone": "8364374965",
+        "email": "terra.austin@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0009",
+        "full_name": "Miguel Mora",
+        "phone": "941453194",
+        "email": "miguel.mora@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0010",
+        "full_name": "Kerim Kuzucu",
+        "phone": "2343538919",
+        "email": "kerim.kuzucu@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0011",
+        "full_name": "Vikash Van den Hazel",
+        "phone": "0369754549",
+        "email": "vikash.vandenhazel@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0012",
+        "full_name": "Megan Castro",
+        "phone": "0117885075",
+        "email": "megan.castro@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0013",
+        "full_name": "Idun Roberg",
+        "phone": "0961827171",
+        "email": "idun.roberg@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0014",
+        "full_name": "یسنا محمدخان",
+        "phone": "02170336530",
+        "email": "ysn.mhmdkhn@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0015",
+        "full_name": "Flávio Oliveira",
+        "phone": "7750372850",
+        "email": "flavio.oliveira@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0016",
+        "full_name": "Alyssa Fleury",
+        "phone": "0237347951",
+        "email": "alyssa.fleury@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    },
+    {
+        "customer_id": "KH0017",
+        "full_name": "Lisandro Rocha",
+        "phone": "1526565125",
+        "email": "lisandro.rocha@example.com",
+        "note": "Dữ liệu nhập từ Random User API"
+    }
+]
