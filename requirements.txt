@@ -1,0 +1,2 @@
+# Ứng dụng sử dụng thư viện chuẩn Python, không bắt buộc cài thêm package.
+# Tkinter thường được tích hợp sẵn trong Python trên Windows.
