@@ -1,8 +1,33 @@
+
+# Python cache
 __pycache__/
 *.py[cod]
-.venv/
+*.pyo
+
+# Virtual environment
 venv/
-.env
-.DS_Store
-.idea/
+.venv/
+env/
+
+# Backup data
+data/backups/
+*.tmp
+
+# Logs
+*.log
+
+# Export files
+exports/*.csv
+
+# IDE
 .vscode/
+.idea/
+
+# Build files
+build/
+dist/
+*.spec
+
+# OS
+.DS_Store
+Thumbs.db
