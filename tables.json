@@ -1,0 +1,146 @@
+[
+    {
+        "table_id": "B01",
+        "name": "Bàn 01",
+        "area": "Tầng trệt",
+        "capacity": 6,
+        "x": 72,
+        "y": 68,
+        "active": true
+    },
+    {
+        "table_id": "B02",
+        "name": "Bàn 02",
+        "area": "Tầng trệt",
+        "capacity": 4,
+        "x": 75,
+        "y": 173,
+        "active": true
+    },
+    {
+        "table_id": "B03",
+        "name": "Bàn 03",
+        "area": "Tầng trệt",
+        "capacity": 2,
+        "x": 73,
+        "y": 312,
+        "active": true
+    },
+    {
+        "table_id": "B04",
+        "name": "Bàn 04",
+        "area": "Tầng trệt",
+        "capacity": 4,
+        "x": 227,
+        "y": 177,
+        "active": true
+    },
+    {
+        "table_id": "B05",
+        "name": "Bàn 05",
+        "area": "Tầng trệt",
+        "capacity": 6,
+        "x": 228,
+        "y": 68,
+        "active": true
+    },
+    {
+        "table_id": "B06",
+        "name": "Bàn 06",
+        "area": "Tầng trệt",
+        "capacity": 2,
+        "x": 225,
+        "y": 312,
+        "active": true
+    },
+    {
+        "table_id": "B07",
+        "name": "Bàn 07",
+        "area": "Tầng trệt",
+        "capacity": 6,
+        "x": 381,
+        "y": 69,
+        "active": true
+    },
+    {
+        "table_id": "B08",
+        "name": "Bàn 08",
+        "area": "Tầng trệt",
+        "capacity": 4,
+        "x": 379,
+        "y": 179,
+        "active": true
+    },
+    {
+        "table_id": "B09",
+        "name": "Bàn 09",
+        "area": "Sân vườn",
+        "capacity": 2,
+        "x": 378,
+        "y": 315,
+        "active": true
+    },
+    {
+        "table_id": "B10",
+        "name": "Bàn 10",
+        "area": "Sân vườn",
+        "capacity": 4,
+        "x": 530,
+        "y": 182,
+        "active": true
+    },
+    {
+        "table_id": "B11",
+        "name": "Bàn 11",
+        "area": "Sân vườn",
+        "capacity": 6,
+        "x": 534,
+        "y": 73,
+        "active": true
+    },
+    {
+        "table_id": "B12",
+        "name": "Bàn 12",
+        "area": "Sân vườn",
+        "capacity": 2,
+        "x": 536,
+        "y": 317,
+        "active": true
+    },
+    {
+        "table_id": "B13",
+        "name": "Bàn 13",
+        "area": "Sân vườn",
+        "capacity": 6,
+        "x": 687,
+        "y": 75,
+        "active": true
+    },
+    {
+        "table_id": "B14",
+        "name": "Bàn 14",
+        "area": "Sân vườn",
+        "capacity": 4,
+        "x": 687,
+        "y": 176,
+        "active": true
+    },
+    {
+        "table_id": "B15",
+        "name": "Bàn 15",
+        "area": "Sân vườn",
+        "capacity": 2,
+        "x": 685,
+        "y": 312,
+        "active": true
+    },
+    {
+        "table_id": "B16",
+        "name": "B16",
+        "area": "Tầng trệt",
+        "capacity": 10,
+        "x": 843,
+        "y": 314,
+        "active": true
+    }
+]
