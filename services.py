@@ -14,7 +14,7 @@ from config import (DATA_DIR, BACKUP_DIR, USERS_FILE, TABLES_FILE, CUSTOMERS_FIL
                     RESERVATIONS_FILE, ACTIVITY_FILE, EXPORT_DIR, DEFAULT_TABLES)
 from models import Reservation, Customer, user_from_dict
 from storage import JSONStore
-from validators import validate_customer, validate_reservation
+from validators import validate_customer, validate_reservation, normalize_time, validate_not_in_past
 
 
 class ActivityLogger:
@@ -123,7 +123,8 @@ class RestaurantService:
             if item["reservation_id"] == exclude_id or item["table_id"] != table_id or item["booking_date"] != date:
                 continue
             if item["status"] not in self.ACTIVE_STATUSES: continue
-            if start < item["end_time"] and end > item["start_time"]:
+            # So sánh sau khi chuẩn hóa HH:MM để "9:00" không bị xếp sau "18:00" như so sánh chuỗi thô.
+            if normalize_time(start) < normalize_time(item["end_time"]) and normalize_time(end) > normalize_time(item["start_time"]):
                 raise ValueError(f"Bàn đã có lịch {item['start_time']}–{item['end_time']} (mã {item['reservation_id']}).")
 
     def create_reservation(
@@ -140,6 +141,8 @@ class RestaurantService:
         note=""
     ):
         phone = validate_customer(customer_name, phone, email)
+        start_time = normalize_time(start_time) if start_time else start_time
+        end_time = normalize_time(end_time) if end_time else end_time
 
         guests, deposit = validate_reservation(
             booking_date,
@@ -148,6 +151,8 @@ class RestaurantService:
             guests,
             deposit
         )
+
+        validate_not_in_past(booking_date, start_time)
 
         table = next(
             (t for t in self.tables()
@@ -226,8 +231,12 @@ class RestaurantService:
         if not target: raise ValueError("Không tìm thấy phiếu đặt bàn.")
         if target["status"] in {"Đã hủy", "Hoàn thành"}: raise ValueError("Không thể sửa phiếu đã kết thúc.")
         merged = dict(target); merged.update(changes)
+        for key in ("start_time", "end_time"):
+            if merged.get(key): merged[key] = normalize_time(merged[key])
         phone = validate_customer(merged["customer_name"], merged["phone"], merged.get("email", ""))
         guests, deposit = validate_reservation(merged["booking_date"], merged["start_time"], merged["end_time"], merged["guests"], merged["deposit"])
+        if any(merged[k] != target[k] for k in ("booking_date", "start_time")):
+            validate_not_in_past(merged["booking_date"], merged["start_time"])
         table = next((t for t in self.tables() if t["table_id"] == merged["table_id"]), None)
         if not table or guests > table["capacity"]: raise ValueError("Bàn không tồn tại hoặc không đủ sức chứa.")
         self._check_conflict(merged["table_id"], merged["booking_date"], merged["start_time"], merged["end_time"], reservation_id)
