@@ -8,6 +8,19 @@ CODE_RE = re.compile(r"^DH[0-9]{6}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def normalize_time(text):
+    """Chuẩn hóa giờ về dạng HH:MM (thêm số 0 đầu), vd '9:00' -> '09:00'."""
+    try: return datetime.strptime(text.strip(), "%H:%M").strftime("%H:%M")
+    except ValueError as exc: raise ValueError("Giờ phải có định dạng HH:MM.") from exc
+
+
+def validate_not_in_past(date_text, start_text):
+    """Không cho đặt bàn có giờ bắt đầu đã qua trong ngày hôm nay."""
+    now = datetime.now()
+    start = datetime.strptime(f"{date_text} {normalize_time(start_text)}", "%Y-%m-%d %H:%M")
+    if start < now: raise ValueError("Giờ bắt đầu đã qua, vui lòng chọn khung giờ sau thời điểm hiện tại.")
+
+
 def validate_customer(name, phone, email=""):
     if not name.strip(): raise ValueError("Họ tên khách hàng không được để trống.")
     normalized = phone.strip().replace(" ", "")
