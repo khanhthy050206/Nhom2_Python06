@@ -278,15 +278,30 @@ class RestaurantService:
         return sorted(result, key=lambda x: (x["booking_date"], x["start_time"]))
 
     def statistics(self, date=None):
-        reservations = [r for r in self.reservations() if (not date or r["booking_date"] == date)]
+        """Thống kê theo một ngày; date=None nghĩa là toàn bộ dữ liệu."""
+        reservations = [r for r in self.reservations()
+                        if (not date or r["booking_date"] == date)]
+        return self._summarize_reservations(reservations)
+
+    def statistics_range(self, start_date, end_date):
+        """Thống kê phiếu có ngày đặt trong khoảng, bao gồm cả hai đầu."""
+        reservations = [r for r in self.reservations()
+                        if start_date <= r["booking_date"] <= end_date]
+        return self._summarize_reservations(reservations)
+
+    def _summarize_reservations(self, reservations):
         active = [r for r in reservations if r["status"] in self.ACTIVE_STATUSES]
         tables_count = max(1, len([t for t in self.tables() if t.get("active", True)]))
         used_tables = len({r["table_id"] for r in active})
-        return {"total": len(reservations), "active": len(active), "cancelled": sum(r["status"] == "Đã hủy" for r in reservations),
-                "deposits": sum(float(r["deposit"]) for r in reservations if r["status"] != "Đã hủy"),
-                "utilization": round(used_tables / tables_count * 100, 1),
-                "by_status": dict(Counter(r["status"] for r in reservations)),
-                "by_table": dict(Counter(r["table_id"] for r in active))}
+        return {
+            "total": len(reservations),
+            "active": len(active),
+            "cancelled": sum(r["status"] == "Đã hủy" for r in reservations),
+            "deposits": sum(float(r["deposit"]) for r in reservations if r["status"] != "Đã hủy"),
+            "utilization": round(used_tables / tables_count * 100, 1),
+            "by_status": dict(Counter(r["status"] for r in reservations)),
+            "by_table": dict(Counter(r["table_id"] for r in active)),
+        }
 
     def export_csv(self, rows=None):
         EXPORT_DIR.mkdir(parents=True, exist_ok=True)
