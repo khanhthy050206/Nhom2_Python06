@@ -1,7 +1,7 @@
 """Giao diện Tkinter cho hệ thống quản lý đặt bàn (thiết kế nhiều màu, logic giữ nguyên)."""
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
-from datetime import date
+from datetime import date, timedelta
 from config import APP_NAME, WINDOW_SIZE, MIN_WINDOW_SIZE, FONT_FAMILY, COLORS
 from services import AuthService, RestaurantService
 from widgets import TableMapCanvas, DateEntry, GradientBar, StatCard, _round_rect, lerp_color
@@ -383,9 +383,28 @@ class RestaurantApp:
         tab = tk.Frame(self.notebook, bg=COLORS["bg"], padx=18, pady=14); self.notebook.add(tab, text="  Thống kê  ")
         self._section(tab, "Thống kê và báo cáo", "Tổng hợp tình hình đặt bàn và tỷ lệ sử dụng bàn", accent=COLORS["amber"])
         bar = tk.Frame(tab, bg=COLORS["bg"]); bar.pack(fill="x")
-        ttk.Button(bar, text="Thống kê hôm nay", style="Accent.TButton", command=self.refresh_statistics).pack(side="left")
-        ttk.Button(bar, text="Thống kê toàn bộ", style="Info.TButton", command=lambda: self.refresh_statistics(all_time=True)).pack(side="left", padx=8)
+        ttk.Button(bar, text="Hôm nay", style="Accent.TButton",
+                   command=lambda: self.refresh_statistics(period="today")).pack(side="left")
+        ttk.Button(bar, text="Toàn bộ", style="Info.TButton",
+                   command=lambda: self.refresh_statistics(period="all")).pack(side="left", padx=6)
         ttk.Button(bar, text="⇧ Xuất CSV", style="Success.TButton", command=self.export_csv).pack(side="right")
+
+        # Bộ lọc thống kê theo khoảng thời gian người dùng tự chọn
+        date_filter = tk.Frame(tab, bg=COLORS["bg"])
+        date_filter.pack(fill="x", pady=(10, 2))
+        tk.Label(date_filter, text="Từ ngày:", bg=COLORS["bg"], fg=COLORS["text"],
+                 font=(FONT_FAMILY, 9, "bold")).pack(side="left", padx=(0, 6))
+        self.stat_start_date = DateEntry(date_filter, value=date.today().isoformat(),
+                                         bg=COLORS["bg"])
+        self.stat_start_date.pack(side="left", padx=(0, 12), ipadx=2)
+        tk.Label(date_filter, text="Đến ngày:", bg=COLORS["bg"], fg=COLORS["text"],
+                 font=(FONT_FAMILY, 9, "bold")).pack(side="left", padx=(0, 6))
+        self.stat_end_date = DateEntry(date_filter, value=date.today().isoformat(),
+                                       bg=COLORS["bg"])
+        self.stat_end_date.pack(side="left", padx=(0, 12), ipadx=2)
+        ttk.Button(date_filter, text="Thống kê khoảng chọn", style="Accent.TButton",
+                   command=lambda: self.refresh_statistics(period="custom")).pack(side="left")
+
         chips = tk.Frame(tab, bg=COLORS["bg"]); chips.pack(fill="x", pady=12)
         self.stat_chips = {}
         chip_specs = [("total", "Tổng phiếu", COLORS["blue"], COLORS["primary_soft"]),
@@ -449,14 +468,64 @@ class RestaurantApp:
             tags = ("alt",) if idx % 2 else ()
             self.customer_tree.insert("", "end", tags=tags, values=(c["customer_id"], c["full_name"], c["phone"], c.get("email", ""), c.get("note", "")))
 
-    def refresh_statistics(self, all_time=False):
-        stats = self.service.statistics(None if all_time else date.today().isoformat())
+    def refresh_statistics(self, period="today", all_time=None):
+        # Tương thích với các lời gọi cũ refresh_statistics(all_time=True/False).
+        if all_time is not None:
+            period = "all" if all_time else "today"
+
+        today = date.today()
+        if period == "week":
+            start_date = today - timedelta(days=today.weekday())
+            end_date = start_date + timedelta(days=6)
+            stats = self.service.statistics_range(start_date.isoformat(), end_date.isoformat())
+            period_label = f"TUẦN NÀY ({start_date:%d/%m} - {end_date:%d/%m/%Y})"
+        elif period == "month":
+            start_date = today.replace(day=1)
+            if today.month == 12:
+                next_month = today.replace(year=today.year + 1, month=1, day=1)
+            else:
+                next_month = today.replace(month=today.month + 1, day=1)
+            end_date = next_month - timedelta(days=1)
+            stats = self.service.statistics_range(start_date.isoformat(), end_date.isoformat())
+            period_label = f"THÁNG {today.month:02d}/{today.year}"
+        elif period == "all":
+            stats = self.service.statistics()
+            period_label = "TOÀN BỘ THỜI GIAN"
+        elif period == "custom":
+            try:
+                start_date = date.fromisoformat(self.stat_start_date.get().strip())
+                end_date = date.fromisoformat(self.stat_end_date.get().strip())
+            except (ValueError, AttributeError):
+                messagebox.showerror(
+                    "Ngày không hợp lệ",
+                    "Vui lòng chọn ngày theo định dạng YYYY-MM-DD."
+                )
+                return
+            if start_date > end_date:
+                messagebox.showerror(
+                    "Khoảng thời gian không hợp lệ",
+                    "Ngày bắt đầu không được lớn hơn ngày kết thúc."
+                )
+                return
+            stats = self.service.statistics_range(
+                start_date.isoformat(), end_date.isoformat()
+            )
+            period_label = (
+                f"THỐNG KÊ TỪ {start_date:%d/%m/%Y} "
+                f"ĐẾN {end_date:%d/%m/%Y}"
+            )
+        else:
+            stats = self.service.statistics(today.isoformat())
+            period_label = f"HÔM NAY ({today:%d/%m/%Y})"
+
+        self.chart.delete("all")
+        self.chart.create_text(16, 48, text=period_label, anchor="w",
+                               fill=COLORS["muted"], font=(FONT_FAMILY, 9, "bold"))
         self.stat_chips["total"].config(text=str(stats["total"]))
         self.stat_chips["active"].config(text=str(stats["active"]))
         self.stat_chips["cancelled"].config(text=str(stats["cancelled"]))
         self.stat_chips["deposits"].config(text=f"{stats['deposits']:,.0f} VNĐ")
         self.stat_chips["utilization"].config(text=f"{stats['utilization']}%")
-        self.chart.delete("all")
         counts = stats["by_status"] or {"Chưa có dữ liệu": 0}
         width = max(600, self.chart.winfo_width()); max_value = max(counts.values()) or 1
         _round_rect(self.chart, 16, 12, 270, 38, r=10, fill=COLORS["primary_soft"], outline="")
@@ -465,7 +534,7 @@ class RestaurantApp:
                       "Hoàn thành": COLORS["green"], "Đã hủy": COLORS["muted"], "Vắng mặt": COLORS["red"]}
         track_end = width - 100
         for i, (label, value) in enumerate(counts.items()):
-            y = 62 + i * 43
+            y = 82 + i * 43
             bar_color = bar_colors.get(label, COLORS["blue"])
             self.chart.create_oval(22, y + 6, 32, y + 16, fill=bar_color, outline="")
             self.chart.create_text(42, y+11, text=label, anchor="w", fill=COLORS["text"], font=(FONT_FAMILY, 9, "bold"))
@@ -536,18 +605,96 @@ class RestaurantApp:
 
     def transfer_selected(self):
         if not self.selected_reservation:
-            messagebox.showwarning("Chưa chọn", "Vui lòng chọn phiếu cần chuyển bàn."); return
-        record = next((r for r in self.service.reservations() if r["reservation_id"] == self.selected_reservation), None)
-        if not record: return
-        options = [t["table_id"] for t in self.service.tables() if t.get("active", True) and t["table_id"] != record["table_id"]]
-        if not options:
-            messagebox.showwarning("Không có bàn", "Nhà hàng chưa có bàn khác để chuyển."); return
-        target = simpledialog.askstring("Chuyển bàn", "Nhập mã bàn mới:\n" + ", ".join(options), parent=self.root)
-        if target:
+            messagebox.showwarning("Chưa chọn", "Vui lòng chọn phiếu cần chuyển bàn.")
+            return
+
+        record = next(
+            (r for r in self.service.reservations()
+             if r["reservation_id"] == self.selected_reservation),
+            None
+        )
+        if not record:
+            messagebox.showerror("Không tìm thấy", "Phiếu đặt bàn không còn tồn tại.")
+            return
+
+        # Chỉ hiển thị các bàn đang hoạt động, khác bàn hiện tại
+        # và đủ sức chứa số khách của phiếu.
+        guests = int(record.get("guests", 0))
+        available_tables = [
+            table for table in self.service.tables()
+            if table.get("active", True)
+            and table["table_id"] != record["table_id"]
+            and int(table.get("capacity", 0)) >= guests
+        ]
+        if not available_tables:
+            messagebox.showwarning(
+                "Không có bàn phù hợp",
+                "Không còn bàn nào khác đang hoạt động và đủ sức chứa số khách."
+            )
+            return
+
+        table_options = {
+            f'{table["table_id"]} ({table["capacity"]} khách)': table["table_id"]
+            for table in available_tables
+        }
+
+        win = tk.Toplevel(self.root)
+        win.title("Chuyển bàn")
+        win.geometry("440x250")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.grab_set()
+        win.configure(bg=COLORS["bg"])
+
+        self._dialog_header(
+            win,
+            "Chuyển bàn",
+            f'Phiếu {record["reservation_id"]} - Bàn hiện tại: {record["table_id"]}'
+        )
+
+        body = tk.Frame(win, bg=COLORS["bg"], padx=24, pady=20)
+        body.pack(fill="both", expand=True)
+        tk.Label(
+            body, text="Chọn bàn mới", bg=COLORS["bg"], fg=COLORS["text"],
+            anchor="w", font=(FONT_FAMILY, 9, "bold")
+        ).pack(fill="x", pady=(0, 6))
+
+        table_var = tk.StringVar(value=next(iter(table_options)))
+        combo = ttk.Combobox(
+            body, textvariable=table_var, values=list(table_options.keys()),
+            state="readonly", font=(FONT_FAMILY, 10)
+        )
+        combo.pack(fill="x", ipady=5)
+
+        buttons = tk.Frame(body, bg=COLORS["bg"])
+        buttons.pack(fill="x", pady=(22, 0))
+
+        def confirm_transfer():
+            selected_label = table_var.get()
+            target = table_options.get(selected_label)
+            if not target:
+                messagebox.showwarning("Chưa chọn bàn", "Vui lòng chọn bàn mới.", parent=win)
+                return
             try:
-                self.service.update_reservation(record["reservation_id"], table_id=target.strip().upper())
-                self.refresh_all(); messagebox.showinfo("Thành công", f"Đã chuyển {record['reservation_id']} sang bàn {target.strip().upper()}.")
-            except (ValueError, OSError) as exc: messagebox.showerror("Không thể chuyển bàn", str(exc))
+                self.service.update_reservation(
+                    record["reservation_id"], table_id=target
+                )
+                win.destroy()
+                self.refresh_all()
+                messagebox.showinfo(
+                    "Thành công",
+                    f'Đã chuyển {record["reservation_id"]} sang bàn {target}.'
+                )
+            except (ValueError, OSError, TypeError) as exc:
+                messagebox.showerror("Không thể chuyển bàn", str(exc), parent=win)
+
+        ttk.Button(
+            buttons, text="HỦY", style="Ghost.TButton", command=win.destroy
+        ).pack(side="right", padx=(8, 0))
+        ttk.Button(
+            buttons, text="XÁC NHẬN CHUYỂN", style="Accent.TButton",
+            command=confirm_transfer
+        ).pack(side="right")
 
     def cancel_selected(self):
         if "delete_reservation" not in self.user.permissions():
@@ -558,11 +705,83 @@ class RestaurantApp:
             except (ValueError, OSError) as exc: messagebox.showerror("Lỗi", str(exc))
 
     def status_selected(self):
-        if not self.selected_reservation: messagebox.showwarning("Chưa chọn", "Vui lòng chọn phiếu."); return
-        status = simpledialog.askstring("Cập nhật trạng thái", "Nhập: Đã đến / Đang phục vụ / Hoàn thành / Vắng mặt", parent=self.root)
-        if status:
-            try: self.service.update_status(self.selected_reservation, status.strip()); self.refresh_all()
-            except (ValueError, OSError) as exc: messagebox.showerror("Lỗi", str(exc))
+        if not self.selected_reservation:
+            messagebox.showwarning("Chưa chọn", "Vui lòng chọn phiếu đặt bàn cần cập nhật.")
+            return
+
+        record = next(
+            (r for r in self.service.reservations()
+             if r["reservation_id"] == self.selected_reservation),
+            None
+        )
+        if not record:
+            messagebox.showerror("Không tìm thấy", "Phiếu đặt bàn không còn tồn tại.")
+            return
+
+        # Cho phép người dùng chọn trạng thái bằng danh sách, không cần nhập tay.
+        statuses = [
+            "Đã xác nhận", "Đã đến", "Đang phục vụ",
+            "Hoàn thành", "Đã hủy", "Vắng mặt"
+        ]
+        win = tk.Toplevel(self.root)
+        win.title("Cập nhật trạng thái")
+        win.geometry("420x230")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.grab_set()
+        win.configure(bg=COLORS["bg"])
+
+        self._dialog_header(
+            win,
+            "Cập nhật trạng thái",
+            f"Phiếu đặt bàn: {self.selected_reservation}"
+        )
+
+        body = tk.Frame(win, bg=COLORS["bg"], padx=24, pady=18)
+        body.pack(fill="both", expand=True)
+        tk.Label(
+            body, text="Chọn trạng thái mới:", bg=COLORS["bg"],
+            fg=COLORS["text"], anchor="w",
+            font=(FONT_FAMILY, 10, "bold")
+        ).pack(fill="x", pady=(0, 8))
+
+        status_var = tk.StringVar(value=record.get("status", "Đã xác nhận"))
+        status_combo = ttk.Combobox(
+            body, textvariable=status_var, values=statuses,
+            state="readonly", font=(FONT_FAMILY, 10)
+        )
+        status_combo.pack(fill="x", ipady=5)
+
+        actions = tk.Frame(body, bg=COLORS["bg"])
+        actions.pack(fill="x", pady=(22, 0))
+
+        def save_status():
+            selected_status = status_var.get().strip()
+            if not selected_status:
+                messagebox.showwarning(
+                    "Chưa chọn trạng thái", "Vui lòng chọn trạng thái.", parent=win
+                )
+                return
+            try:
+                self.service.update_status(self.selected_reservation, selected_status)
+                win.destroy()
+                self.refresh_all()
+                messagebox.showinfo(
+                    "Thành công",
+                    f"Đã cập nhật trạng thái thành: {selected_status}.",
+                    parent=self.root
+                )
+            except (ValueError, OSError) as exc:
+                messagebox.showerror("Lỗi", str(exc), parent=win)
+
+        ttk.Button(
+            actions, text="Hủy", style="Ghost.TButton",
+            command=win.destroy
+        ).pack(side="right", padx=(8, 0))
+        ttk.Button(
+            actions, text="Lưu trạng thái", style="Success.TButton",
+            command=save_status
+        ).pack(side="right")
 
     def add_table_dialog(self):
         if "manage_tables" not in self.user.permissions():
